@@ -28,17 +28,17 @@ def promo_frame(t):
     d.text((95,1190),'shao-yuNB666.github.io/pvz-steal-meme',font=f(20),fill=MUTED); return im
 def usage_frame(step):
     im,d=base_canvas(); header(d,'使用教程 · 3 步完成')
-    d.text((95,215),f'第 {step} 步',font=f(26),fill=ACCENT); titles=['上传图片并裁剪','输入数字和底部文案','点击下载，完成！']; d.text((95,275),titles[step-1],font=f(55),fill=GREEN)
+    d.text((95,215),f'第 {step} 步',font=f(26),fill=ACCENT); titles=['上传柠檬图片并裁剪','输入数字和底部文案','点击下载，完成！']; d.text((95,275),titles[step-1],font=f(55),fill=GREEN)
     rounded(d,(95,410,985,1120),(237,243,239),None,0,26)
+    lemon=Image.open(os.path.join(ROOT,'assets','lemon-demo.jpeg')).convert('RGB')
     if step==1:
-        rounded(d,(150,500,930,690),WHITE,(181,213,198),3,18); d.text((390,555),'＋  点击上传图片',font=f(34),fill=GREEN); d.text((370,625),'支持 JPG / PNG / WEBP',font=f(20),fill=MUTED)
-        rounded(d,(230,760,850,1030),GREEN,None,0,20); d.text((380,850),'在线方形裁剪',font=f(38),fill=WHITE); d.text((350,920),'拖动图片 · 缩放构图',font=f(25),fill=MINT)
+        lemon.thumbnail((330,330)); im.paste(lemon,(375,475)); rounded(d,(150,850,930,1030),WHITE,(181,213,198),3,18); d.text((325,900),'拖动图片 · 缩放构图',font=f(30),fill=GREEN)
     elif step==2:
-        rounded(d,(170,500,910,720),WHITE,(221,230,225),2,15); d.text((210,545),'钻石上的数字',font=f(22),fill=MUTED); d.text((210,600),'例如：100860',font=f(30),fill=INK); d.line((210,660,870,660),fill=(221,230,225),width=2)
-        rounded(d,(170,790,910,1010),WHITE,(221,230,225),2,15); d.text((210,835),'底部文案',font=f(22),fill=MUTED); d.text((210,890),'例如：柠檬偷走大量钻石',font=f(30),fill=INK)
+        rounded(d,(170,500,910,720),WHITE,(221,230,225),2,15); d.text((210,545),'钻石上的数字（可不填）',font=f(22),fill=MUTED); d.text((210,600),'100860',font=f(30),fill=INK); d.line((210,660,870,660),fill=(221,230,225),width=2)
+        rounded(d,(170,790,910,1010),WHITE,(221,230,225),2,15); d.text((210,835),'底部文案',font=f(22),fill=MUTED); d.text((210,890),'柠檬偷走自己',font=f(30),fill=INK)
     else:
-        rounded(d,(190,520,890,740),GREEN,None,0,20); d.text((390,580),'实时预览',font=f(38),fill=WHITE); d.text((310,660),'数字和文案会自动防溢出',font=f(24),fill=MINT)
-        rounded(d,(260,820,820,970),ACCENT,None,0,16); d.text((415,865),'下载图片  ↓',font=f(34),fill=WHITE)
+        lemon.thumbnail((300,300)); im.paste(lemon,(145,515)); rounded(d,(520,520,930,820),GREEN,None,0,20); d.text((590,585),'柠檬偷走自己',font=f(31),fill=WHITE); d.text((590,650),'实时预览',font=f(31),fill=MINT); d.text((590,715),'点击下载 PNG',font=f(26),fill=MINT)
+        rounded(d,(260,900,820,1035),ACCENT,None,0,16); d.text((415,942),'下载图片  ↓',font=f(34),fill=WHITE)
     d.text((95,1190),'不需要服务器，浏览器本地处理',font=f(22),fill=MUTED); return im
 def make_video(path, frame_fn, seconds, fps=15):
     tmp=os.path.join(OUT,'_frames'); shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
@@ -46,10 +46,17 @@ def make_video(path, frame_fn, seconds, fps=15):
     for i in range(total): frame_fn(i/fps).save(os.path.join(tmp,f'frame-{i:04d}.png'))
     subprocess.run(['ffmpeg','-y','-framerate',str(fps),'-i',os.path.join(tmp,'frame-%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',path],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     shutil.rmtree(tmp)
-def promo(t): return promo_frame(t % 12)
+def promo(t):
+    # A 60-second sequence with distinct sections, not a short loop.
+    t = t % 60
+    if t < 12: return promo_frame(t)
+    if t < 24: return usage_frame(1)
+    if t < 36: return usage_frame(2)
+    if t < 48: return usage_frame(3)
+    return promo_frame(t - 48)
 def usage(t):
     step=min(3,max(1,int(t//10)+1)); return usage_frame(step)
 promo_frame(8).save(os.path.join(OUT,'promo-poster.png'))
-make_video(os.path.join(OUT,'promo-video.mp4'),promo,120,15)
+make_video(os.path.join(OUT,'promo-video.mp4'),promo,60,15)
 make_video(os.path.join(OUT,'usage-video.mp4'),usage,30,15)
-print('created promo-video.mp4 (120s), usage-video.mp4 (30s), promo-poster.png')
+print('created promo-video.mp4 (60s), usage-video.mp4 (30s), promo-poster.png')
