@@ -15,7 +15,7 @@ function toast(text) { const el=$('#toast'); el.textContent=text; el.classList.a
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
 function addRow(){
   rowsEl.innerHTML=''; const r=document.createElement('div'); r.className='row';
-  r.innerHTML='<span class="num"></span><input class="diamond-number" inputmode="numeric" placeholder="可不填" value=""><input class="caption" placeholder="可不填，建议 2–16 字" value=""><span></span>';
+  r.innerHTML='<span class="num"></span><input class="diamond-number" inputmode="numeric" placeholder="不填写则不显示" value=""><input class="caption" placeholder="不填写则留白" value=""><span></span>';
   r.querySelectorAll('input').forEach(i=>i.addEventListener('input',drawPreview)); rowsEl.appendChild(r);
 }
 function values(){const r=rowsEl.querySelector('.row');return {number:r?.querySelector('.diamond-number').value.trim()||'',caption:r?.querySelector('.caption').value.trim()||''};}
