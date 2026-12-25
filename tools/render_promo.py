@@ -40,16 +40,16 @@ def usage_frame(step):
         rounded(d,(190,520,890,740),GREEN,None,0,20); d.text((390,580),'实时预览',font=f(38),fill=WHITE); d.text((310,660),'数字和文案会自动防溢出',font=f(24),fill=MINT)
         rounded(d,(260,820,820,970),ACCENT,None,0,16); d.text((415,865),'下载图片  ↓',font=f(34),fill=WHITE)
     d.text((95,1190),'不需要服务器，浏览器本地处理',font=f(22),fill=MUTED); return im
-def make_video(path, frame_fn, seconds):
+def make_video(path, frame_fn, seconds, fps=15):
     tmp=os.path.join(OUT,'_frames'); shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
-    total=seconds*30
-    for i in range(total): frame_fn(i/30).save(os.path.join(tmp,f'frame-{i:04d}.png'))
-    subprocess.run(['ffmpeg','-y','-framerate','30','-i',os.path.join(tmp,'frame-%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',path],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    total=seconds*fps
+    for i in range(total): frame_fn(i/fps).save(os.path.join(tmp,f'frame-{i:04d}.png'))
+    subprocess.run(['ffmpeg','-y','-framerate',str(fps),'-i',os.path.join(tmp,'frame-%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',path],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     shutil.rmtree(tmp)
-def promo(t): return promo_frame(min(t,11.9))
+def promo(t): return promo_frame(t % 12)
 def usage(t):
-    step=min(3,max(1,int(t//5)+1)); return usage_frame(step)
+    step=min(3,max(1,int(t//10)+1)); return usage_frame(step)
 promo_frame(8).save(os.path.join(OUT,'promo-poster.png'))
-make_video(os.path.join(OUT,'promo-video.mp4'),promo,12)
-make_video(os.path.join(OUT,'usage-video.mp4'),usage,15)
-print('created promo-video.mp4 (12s), usage-video.mp4 (15s), promo-poster.png')
+make_video(os.path.join(OUT,'promo-video.mp4'),promo,120,15)
+make_video(os.path.join(OUT,'usage-video.mp4'),usage,30,15)
+print('created promo-video.mp4 (120s), usage-video.mp4 (30s), promo-poster.png')
