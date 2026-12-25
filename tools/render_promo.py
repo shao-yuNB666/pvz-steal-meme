@@ -1,44 +1,55 @@
 from PIL import Image, ImageDraw, ImageFont
-import os, subprocess, math
+import os, subprocess, shutil
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT=os.path.join(ROOT,'promo')
-os.makedirs(OUT,exist_ok=True)
+OUT=os.path.join(ROOT,'promo'); os.makedirs(OUT,exist_ok=True)
 W,H=1080,1350
-bg=(244,248,246); ink=(25,35,31); green=(23,74,59); mint=(216,241,230); accent=(44,168,121); muted=(113,128,122)
-font_path='C:/Windows/Fonts/msyh.ttc'
-def f(size): return ImageFont.truetype(font_path,size)
-def frame(t, total=5):
-    im=Image.new('RGB',(W,H),bg); d=ImageDraw.Draw(im)
-    d.rounded_rectangle((45,45,1035,1305), radius=36, fill=(255,255,255), outline=(221,230,225), width=3)
-    d.text((95,95),'◇',font=f(58),fill=green); d.text((165,108),'钻石梗图生成器',font=f(30),fill=ink)
-    d.text((95,225),'一张图片，',font=f(74),fill=ink); d.text((95,315),'做出你的钻石梗图',font=f(74),fill=green)
-    d.text((100,425),'在线裁剪 · 修改数字 · 修改文案 · 一键下载',font=f(25),fill=muted)
-    # card flow
+BG=(244,248,246); INK=(25,35,31); GREEN=(23,74,59); MINT=(216,241,230); ACCENT=(44,168,121); MUTED=(113,128,122); WHITE=(255,255,255)
+FONT='C:/Windows/Fonts/msyh.ttc'
+def f(size): return ImageFont.truetype(FONT,size)
+def rounded(d,box,fill,outline=None,width=2,r=20): d.rounded_rectangle(box,radius=r,fill=fill,outline=outline,width=width)
+def base_canvas():
+    im=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(im); rounded(d,(45,45,1035,1305),WHITE,(221,230,225),3,36); return im,d
+def header(d,subtitle='钻石梗图生成器'):
+    d.text((95,95),'◇',font=f(58),fill=GREEN); d.text((165,108),subtitle,font=f(30),fill=INK)
+def promo_frame(t):
+    im,d=base_canvas(); header(d)
+    d.text((95,225),'一张图片，',font=f(74),fill=INK); d.text((95,315),'做出你的钻石梗图',font=f(74),fill=GREEN)
+    d.text((100,425),'在线裁剪 · 修改数字 · 修改文案 · 一键下载',font=f(25),fill=MUTED)
     cards=[('01','上传方形钻石'),('02','填数字和文案'),('03','下载成品 PNG')]
     for i,(num,label) in enumerate(cards):
-        x=95+i*300; y=520
-        active=(t>i*1.1)
-        fill=mint if active else (247,250,248)
-        d.rounded_rectangle((x,y,x+260,y+118),radius=18,fill=fill,outline=(181,213,198),width=2)
-        d.text((x+22,y+21),num,font=f(20),fill=accent if active else muted)
-        d.text((x+22,y+62),label,font=f(23),fill=ink)
-        if i<2: d.line((x+265,y+59,x+292,y+59),fill=accent,width=4)
-    # preview card
-    d.rounded_rectangle((95,735,985,1135),radius=24,fill=(237,243,239))
-    base=Image.open(os.path.join(ROOT,'assets','base.jpg')).convert('RGB'); base.thumbnail((360,410))
-    im.paste(base,(130,730+int((410-base.height)/2)))
-    d.rounded_rectangle((530,800,930,1068),radius=20,fill=green)
-    d.text((575,850),'不需要服务器',font=f(32),fill=(255,255,255))
-    d.text((575,912),'打开网页就能做',font=f(32),fill=(216,241,230))
-    d.text((575,990),'作者：TW的M4掉了',font=f(20),fill=(216,241,230))
-    d.text((575,1023),'——僵博小百科玩家社区',font=f(20),fill=(216,241,230))
-    d.text((95,1190),'shao-yuNB666.github.io/pvz-steal-meme',font=f(20),fill=muted)
-    return im
-
-poster=frame(3);poster.save(os.path.join(OUT,'promo-poster.png'))
-frames=[]
-for i in range(150):
-    im=frame(i/30); p=os.path.join(OUT,f'frame-{i:04d}.png'); im.save(p); frames.append(p)
-subprocess.run(['ffmpeg','-y','-framerate','30','-i',os.path.join(OUT,'frame-%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',os.path.join(OUT,'promo-video.mp4')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-for p in frames: os.remove(p)
-print('created',os.path.join(OUT,'promo-poster.png'),os.path.join(OUT,'promo-video.mp4'))
+        x=95+i*300; y=520; active=t>i*2.5
+        rounded(d,(x,y,x+260,y+118),MINT if active else (247,250,248),(181,213,198),2,18)
+        d.text((x+22,y+21),num,font=f(20),fill=ACCENT if active else MUTED); d.text((x+22,y+62),label,font=f(23),fill=INK)
+        if i<2:d.line((x+265,y+59,x+292,y+59),fill=ACCENT,width=4)
+    rounded(d,(95,735,985,1135),(237,243,239),None,0,24)
+    src=Image.open(os.path.join(ROOT,'assets','base.jpg')).convert('RGB'); src.thumbnail((360,410)); im.paste(src,(130,730+int((410-src.height)/2)))
+    rounded(d,(530,800,930,1068),GREEN,None,0,20); d.text((575,850),'不需要服务器',font=f(32),fill=WHITE); d.text((575,912),'打开网页就能做',font=f(32),fill=MINT)
+    d.text((575,990),'作者：TW的M4掉了',font=f(20),fill=MINT); d.text((575,1023),'——僵博小百科玩家社区',font=f(20),fill=MINT)
+    d.text((95,1190),'shao-yuNB666.github.io/pvz-steal-meme',font=f(20),fill=MUTED); return im
+def usage_frame(step):
+    im,d=base_canvas(); header(d,'使用教程 · 3 步完成')
+    d.text((95,215),f'第 {step} 步',font=f(26),fill=ACCENT); titles=['上传图片并裁剪','输入数字和底部文案','点击下载，完成！']; d.text((95,275),titles[step-1],font=f(55),fill=GREEN)
+    rounded(d,(95,410,985,1120),(237,243,239),None,0,26)
+    if step==1:
+        rounded(d,(150,500,930,690),WHITE,(181,213,198),3,18); d.text((390,555),'＋  点击上传图片',font=f(34),fill=GREEN); d.text((370,625),'支持 JPG / PNG / WEBP',font=f(20),fill=MUTED)
+        rounded(d,(230,760,850,1030),GREEN,None,0,20); d.text((380,850),'在线方形裁剪',font=f(38),fill=WHITE); d.text((350,920),'拖动图片 · 缩放构图',font=f(25),fill=MINT)
+    elif step==2:
+        rounded(d,(170,500,910,720),WHITE,(221,230,225),2,15); d.text((210,545),'钻石上的数字',font=f(22),fill=MUTED); d.text((210,600),'例如：100860',font=f(30),fill=INK); d.line((210,660,870,660),fill=(221,230,225),width=2)
+        rounded(d,(170,790,910,1010),WHITE,(221,230,225),2,15); d.text((210,835),'底部文案',font=f(22),fill=MUTED); d.text((210,890),'例如：柠檬偷走大量钻石',font=f(30),fill=INK)
+    else:
+        rounded(d,(190,520,890,740),GREEN,None,0,20); d.text((390,580),'实时预览',font=f(38),fill=WHITE); d.text((310,660),'数字和文案会自动防溢出',font=f(24),fill=MINT)
+        rounded(d,(260,820,820,970),ACCENT,None,0,16); d.text((415,865),'下载图片  ↓',font=f(34),fill=WHITE)
+    d.text((95,1190),'不需要服务器，浏览器本地处理',font=f(22),fill=MUTED); return im
+def make_video(path, frame_fn, seconds):
+    tmp=os.path.join(OUT,'_frames'); shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
+    total=seconds*30
+    for i in range(total): frame_fn(i/30).save(os.path.join(tmp,f'frame-{i:04d}.png'))
+    subprocess.run(['ffmpeg','-y','-framerate','30','-i',os.path.join(tmp,'frame-%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',path],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    shutil.rmtree(tmp)
+def promo(t): return promo_frame(min(t,11.9))
+def usage(t):
+    step=min(3,max(1,int(t//5)+1)); return usage_frame(step)
+promo_frame(8).save(os.path.join(OUT,'promo-poster.png'))
+make_video(os.path.join(OUT,'promo-video.mp4'),promo,12)
+make_video(os.path.join(OUT,'usage-video.mp4'),usage,15)
+print('created promo-video.mp4 (12s), usage-video.mp4 (15s), promo-poster.png')
