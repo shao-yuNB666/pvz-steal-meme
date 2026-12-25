@@ -36,24 +36,23 @@
           <div class="crop-stage" id="cropStage"><canvas id="cropCanvas" width="300" height="300"></canvas><div class="crop-box" id="cropBox"><span></span></div><div class="empty-crop" id="emptyCrop">上传后在这里裁剪</div></div>
           <div class="crop-tools"><button id="zoomOut">−</button><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"><button id="zoomIn">＋</button></div>
         </div>
-        <div class="field-row"><label>批量数量<input id="batchCount" type="number" min="1" max="30" value="4"></label><label>文字字号<input id="fontSize" type="number" min="18" max="160" value="72"></label></div>
+        <div class="field-row"><label>文字字号<input id="fontSize" type="number" min="18" max="160" value="72"></label></div>
         <div class="hint">方形裁剪会自动限制在图片范围内。导出时会按原图比例合成。</div>
       </aside>
 
       <section class="panel editor">
-        <div class="panel-title"><span class="section-no">02</span><div><h2>批量内容</h2><p>每行生成一张图片</p></div><button class="ghost-btn" id="fillDemo">填入示例</button></div>
-        <div class="table-head"><span>#</span><span>钻石上的数字</span><span>底部文案</span><span></span></div>
+        <div class="panel-title"><span class="section-no">02</span><div><h2>图片内容</h2><p>只生成一张图片</p></div></div>
+        <div class="table-head"><span></span><span>钻石上的数字</span><span>底部文案</span><span></span></div>
         <div class="rows" id="rows"></div>
-        <button class="add-btn" id="addRow">＋ 添加一行</button>
       </section>
 
       <aside class="panel preview-panel">
         <div class="panel-title"><span class="section-no">03</span><div><h2>预览与导出</h2><p>实时查看第一张</p></div></div>
         <div class="preview-wrap"><canvas id="previewCanvas"></canvas></div>
         <div class="preview-meta"><span id="previewSize">1424 × 1648 px</span><span id="previewHint">等待图片</span></div>
-        <button class="primary-btn" id="exportBtn">导出全部图片 <span>↓</span></button>
+        <button class="primary-btn" id="exportBtn">下载图片 <span>↓</span></button>
         <button class="secondary-btn" id="downloadOne">只下载当前预览</button>
-        <p class="privacy">图片不会离开你的设备。批量导出为 ZIP 文件。</p>
+        <p class="privacy">图片不会离开你的设备，点击按钮即可下载 PNG。</p>
       </aside>
     </section>
   </main>
