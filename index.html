@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="批量制作钻石梗图：上传方形钻石、在线裁剪、填写数字和文案，一键导出。">
+  <title>钻石梗图批量生成器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">◇</span><span>钻石梗图生成器</span></div>
+    <span class="badge">浏览器本地处理 · 不上传图片</span>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">IMAGE MAKER</p>
+        <h1>把一张钻石图，变成一批梗图</h1>
+        <p class="subhead">上传方形图片，裁剪到合适构图，填写数字与底部文案，所有处理都在当前浏览器完成。</p>
+      </div>
+      <div class="steps"><span class="active">01 上传</span><i></i><span>02 编辑</span><i></i><span>03 导出</span></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel controls">
+        <div class="panel-title"><span class="section-no">01</span><div><h2>图片与裁剪</h2><p>钻石图片保持方形</p></div></div>
+        <label class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept="image/*">
+          <span class="upload-icon">＋</span><strong>点击上传图片</strong><small>支持 JPG、PNG、WEBP</small>
+        </label>
+        <div class="crop-area">
+          <div class="crop-head"><span>在线裁剪</span><button class="text-btn" id="resetCrop">重置</button></div>
+          <div class="crop-stage" id="cropStage"><canvas id="cropCanvas" width="300" height="300"></canvas><div class="crop-box" id="cropBox"><span></span></div><div class="empty-crop" id="emptyCrop">上传后在这里裁剪</div></div>
+          <div class="crop-tools"><button id="zoomOut">−</button><input id="zoom" type="range" min="1" max="3" step="0.01" value="1"><button id="zoomIn">＋</button></div>
+        </div>
+        <div class="field-row"><label>批量数量<input id="batchCount" type="number" min="1" max="30" value="4"></label><label>文字字号<input id="fontSize" type="number" min="18" max="160" value="72"></label></div>
+        <div class="hint">方形裁剪会自动限制在图片范围内。导出时会按原图比例合成。</div>
+      </aside>
+
+      <section class="panel editor">
+        <div class="panel-title"><span class="section-no">02</span><div><h2>批量内容</h2><p>每行生成一张图片</p></div><button class="ghost-btn" id="fillDemo">填入示例</button></div>
+        <div class="table-head"><span>#</span><span>钻石上的数字</span><span>底部文案</span><span></span></div>
+        <div class="rows" id="rows"></div>
+        <button class="add-btn" id="addRow">＋ 添加一行</button>
+      </section>
+
+      <aside class="panel preview-panel">
+        <div class="panel-title"><span class="section-no">03</span><div><h2>预览与导出</h2><p>实时查看第一张</p></div></div>
+        <div class="preview-wrap"><canvas id="previewCanvas"></canvas></div>
+        <div class="preview-meta"><span id="previewSize">1424 × 1648 px</span><span id="previewHint">等待图片</span></div>
+        <button class="primary-btn" id="exportBtn">导出全部图片 <span>↓</span></button>
+        <button class="secondary-btn" id="downloadOne">只下载当前预览</button>
+        <p class="privacy">图片不会离开你的设备。批量导出为 ZIP 文件。</p>
+      </aside>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
