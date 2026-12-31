@@ -33,7 +33,7 @@ function getCroppedCanvas(){const c=document.createElement('canvas');c.width=DIA
 function fitText(ctx,text,maxWidth,size){let s=size;ctx.font=`${s}px Arial, "Microsoft YaHei", sans-serif`;while(ctx.measureText(text).width>maxWidth&&s>14){s-=1;ctx.font=`${s}px Arial, "Microsoft YaHei", sans-serif`;}return s;}
 function render(item){const c=document.createElement('canvas');c.width=OUT_W;c.height=OUT_H;const ctx=c.getContext('2d');ctx.drawImage(base,0,0,OUT_W,OUT_H);const icon=getCroppedCanvas();ctx.save();ctx.beginPath();ctx.rect(DIAMOND.x,DIAMOND.y,DIAMOND.size,DIAMOND.size);ctx.clip();ctx.drawImage(icon,DIAMOND.x,DIAMOND.y,DIAMOND.size,DIAMOND.size);ctx.restore();const size=Math.max(18,Math.min(160,Number($('#fontSize').value)||72));ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';if(item.number){const fs=fitText(ctx,item.number,DIAMOND.size-36,size);ctx.font=`${fs}px Arial, "Microsoft YaHei", sans-serif`;ctx.fillText(item.number,DIAMOND.x+DIAMOND.size/2,DIAMOND.y+DIAMOND.size-30);}ctx.fillStyle='#fff';ctx.fillRect(0,1473,OUT_W,OUT_H-1473);if(item.caption){const capSize=fitText(ctx,item.caption,OUT_W-140,74);ctx.font=`${capSize}px "Microsoft YaHei", Arial, sans-serif`;ctx.fillStyle='#121212';ctx.fillText(item.caption,OUT_W/2,1598);}return c;}
 function drawPreview(){const c=render(values());preview.width=OUT_W;preview.height=OUT_H;pctx.clearRect(0,0,OUT_W,OUT_H);pctx.drawImage(c,0,0);$('#previewHint').textContent='单张图片';}
-function downloadCanvas(c,name){c.toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},'image/png');}
+function downloadCanvas(c,name){const jpg=settings.format==='jpg';c.toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+(jpg?'.jpg':'.png');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},jpg?'image/jpeg':'image/png',0.92);}
 function loadFile(f){
   if(!f)return;
   if(!f.type||!f.type.startsWith('image/')){toast('只支持图片文件（JPG、PNG、WEBP）');return;}
@@ -59,6 +59,21 @@ $('#cropStage').addEventListener('pointermove',e=>{if(dragId!==e.pointerId)retur
 function endDrag(e){ if(dragId===e.pointerId||dragId!==false){dragId=false;} }
 $('#cropStage').addEventListener('pointerup',endDrag);
 $('#cropStage').addEventListener('pointercancel',endDrag);
-$('#exportBtn').onclick=()=>{ if(!assetsReady()){toast('素材尚未加载完成，请稍候或刷新页面');return;} downloadCanvas(render(values()),safeName(state.imageName)||'diamond');toast('图片已开始下载'); };
+$('#exportBtn').onclick=()=>{ if(!assetsReady()){toast('素材尚未加载完成，请稍候或刷新页面');return;} downloadCanvas(render(values()),safeName(settings.prefix)||safeName(state.imageName)||'diamond');toast('图片已开始下载'); };
+const SETTINGS_KEY='pvz-meme-settings';
+const DEFAULT_SETTINGS={theme:'green',format:'png',prefix:''};
+let settings={...DEFAULT_SETTINGS};
+try{Object.assign(settings,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'));}catch(_){}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(_){}}
+function renderSettings(){document.documentElement.dataset.theme=settings.theme;[...document.querySelectorAll('#themeSeg button')].forEach(b=>b.classList.toggle('on',b.dataset.v===settings.theme));[...document.querySelectorAll('#formatSeg button')].forEach(b=>b.classList.toggle('on',b.dataset.v===settings.format));$('#setPrefix').value=settings.prefix;}
+$('#settingsBtn').onclick=()=>$('#settingsOverlay').classList.add('open');
+$('#settingsClose').onclick=()=>$('#settingsOverlay').classList.remove('open');
+$('#settingsOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#settingsOverlay').classList.remove('open');});
+$('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.theme=b.dataset.v;saveSettings();renderSettings();});
+$('#formatSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.format=b.dataset.v;saveSettings();renderSettings();});
+$('#setPrefix').addEventListener('input',e=>{settings.prefix=e.target.value;saveSettings();});
+$('#settingsReset').onclick=()=>{settings={...DEFAULT_SETTINGS};saveSettings();renderSettings();toast('已恢复默认设置');};
+renderSettings();
 $('#fontSize').addEventListener('input',drawPreview);
 addRow();
