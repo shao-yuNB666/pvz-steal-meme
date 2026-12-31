@@ -9,10 +9,18 @@ const preview = $('#previewCanvas');
 const pctx = preview.getContext('2d');
 const rowsEl = $('#rows');
 const state = { source: null, imageName: 'diamond', crop: { x: 0, y: 0, size: 1 }, zoom: 1 };
+const assets = { base: false, diamond: false };
+const MAX_FILE = 20 * 1024 * 1024, MAX_PIXELS = 36e6;
 const OUT_W = 1424, OUT_H = 1648;
 const DIAMOND = { x: 151, y: 800, size: 673 };
 function toast(text) { const el=$('#toast'); el.textContent=text; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
 function clamp(n,a,b){return Math.max(a,Math.min(b,n));}
+function safeName(s){return String(s).replace(/[\\/:*?"<>|\r\n\t]+/g,'_').replace(/\s+/g,' ').trim().slice(0,60);}
+function assetsReady(){return assets.base&&assets.diamond;}
+base.onload=()=>{assets.base=true;checkAssets();};
+diamond.onload=()=>{assets.diamond=true;checkAssets();};
+base.onerror=diamond.onerror=()=>{assets.base=assets.diamond=false;$('#exportBtn').disabled=true;$('#previewHint').textContent='素材加载失败';toast('模板素材加载失败，请检查网络后刷新页面');};
+function checkAssets(){ if(assetsReady()) drawPreview(); }
 function addRow(){
   rowsEl.innerHTML=''; const r=document.createElement('div'); r.className='row';
   r.innerHTML='<span class="num"></span><input class="diamond-number" inputmode="numeric" placeholder="不填写则不显示" value=""><input class="caption" placeholder="不填写则留白" value=""><span></span>';
@@ -26,18 +34,31 @@ function fitText(ctx,text,maxWidth,size){let s=size;ctx.font=`${s}px Arial, "Mic
 function render(item){const c=document.createElement('canvas');c.width=OUT_W;c.height=OUT_H;const ctx=c.getContext('2d');ctx.drawImage(base,0,0,OUT_W,OUT_H);const icon=getCroppedCanvas();ctx.save();ctx.beginPath();ctx.rect(DIAMOND.x,DIAMOND.y,DIAMOND.size,DIAMOND.size);ctx.clip();ctx.drawImage(icon,DIAMOND.x,DIAMOND.y,DIAMOND.size,DIAMOND.size);ctx.restore();const size=Math.max(18,Math.min(160,Number($('#fontSize').value)||72));ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';if(item.number){const fs=fitText(ctx,item.number,DIAMOND.size-36,size);ctx.font=`${fs}px Arial, "Microsoft YaHei", sans-serif`;ctx.fillText(item.number,DIAMOND.x+DIAMOND.size/2,DIAMOND.y+DIAMOND.size-30);}ctx.fillStyle='#fff';ctx.fillRect(0,1473,OUT_W,OUT_H-1473);if(item.caption){const capSize=fitText(ctx,item.caption,OUT_W-140,74);ctx.font=`${capSize}px "Microsoft YaHei", Arial, sans-serif`;ctx.fillStyle='#121212';ctx.fillText(item.caption,OUT_W/2,1598);}return c;}
 function drawPreview(){const c=render(values());preview.width=OUT_W;preview.height=OUT_H;pctx.clearRect(0,0,OUT_W,OUT_H);pctx.drawImage(c,0,0);$('#previewHint').textContent='单张图片';}
 function downloadCanvas(c,name){c.toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},'image/png');}
-$('#fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{state.source=img;state.imageName=f.name.replace(/\.[^.]+$/,'');fitCrop();drawPreview();toast('图片已载入，可拖动方框调整构图');};img.src=URL.createObjectURL(f);});
+function loadFile(f){
+  if(!f)return;
+  if(!f.type||!f.type.startsWith('image/')){toast('只支持图片文件（JPG、PNG、WEBP）');return;}
+  if(f.size>MAX_FILE){toast('图片过大（超过 20MB），请压缩后再试');return;}
+  const url=URL.createObjectURL(f); const img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);
+    if(!img.naturalWidth||!img.naturalHeight){toast('图片读取失败，文件可能已损坏');return;}
+    if(img.naturalWidth*img.naturalHeight>MAX_PIXELS){toast('图片分辨率过高，请缩小后再试');return;}
+    state.source=img; state.imageName=safeName(f.name.replace(/\.[^.]+$/,''))||'diamond'; fitCrop(); drawPreview(); toast('图片已载入，可拖动方框调整构图');};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('图片读取失败，文件可能已损坏或格式不受支持');};
+  img.src=url;
+}
+$('#fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
 $('#uploadZone').addEventListener('dragover',e=>e.preventDefault());
-$('#uploadZone').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const dt=new DataTransfer();dt.items.add(f);$('#fileInput').files=dt.files;$('#fileInput').dispatchEvent(new Event('change'));}});
+$('#uploadZone').addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0]);});
 $('#zoom').addEventListener('input',e=>{state.zoom=Number(e.target.value);fitCrop();});
 $('#zoomIn').onclick=()=>{$('#zoom').value=clamp(Number($('#zoom').value)+.1,1,3);$('#zoom').dispatchEvent(new Event('input'));};
 $('#zoomOut').onclick=()=>{$('#zoom').value=clamp(Number($('#zoom').value)-.1,1,3);$('#zoom').dispatchEvent(new Event('input'));};
 $('#resetCrop').onclick=()=>{$('#zoom').value=1;state.zoom=1;fitCrop();};
-let drag=false,start={};$('#cropStage').addEventListener('pointerdown',e=>{if(!state.source)return;drag=true;$('#cropStage').setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY,cx:state.crop.x,cy:state.crop.y};});
-$('#cropStage').addEventListener('pointermove',e=>{if(!drag)return;const rect=$('#cropStage').getBoundingClientRect(),scale=state.crop.size/rect.width,w=state.source.naturalWidth,h=state.source.naturalHeight;state.crop.x=clamp(start.cx+(e.clientX-start.x)*scale,0,w-state.crop.size);state.crop.y=clamp(start.cy+(e.clientY-start.y)*scale,0,h-state.crop.size);drawCrop();drawPreview();});
-$('#cropStage').addEventListener('pointerup',()=>drag=false);
-$('#downloadOne').onclick=()=>downloadCanvas(render(values()),`${state.imageName||'diamond'}-01`);
-$('#exportBtn').onclick=()=>{downloadCanvas(render(values()),`${state.imageName||'diamond'}-01`);toast('图片已开始下载');};
+let dragId=false,start={};
+$('#cropStage').addEventListener('pointerdown',e=>{if(!state.source||!e.isPrimary)return;e.preventDefault();dragId=e.pointerId;try{$('#cropStage').setPointerCapture(e.pointerId);}catch(_){}start={x:e.clientX,y:e.clientY,cx:state.crop.x,cy:state.crop.y};});
+$('#cropStage').addEventListener('pointermove',e=>{if(dragId!==e.pointerId)return;const rect=$('#cropStage').getBoundingClientRect(),scale=state.crop.size/rect.width,w=state.source.naturalWidth,h=state.source.naturalHeight;state.crop.x=clamp(start.cx+(e.clientX-start.x)*scale,0,w-state.crop.size);state.crop.y=clamp(start.cy+(e.clientY-start.y)*scale,0,h-state.crop.size);drawCrop();drawPreview();});
+function endDrag(e){ if(dragId===e.pointerId||dragId!==false){dragId=false;} }
+$('#cropStage').addEventListener('pointerup',endDrag);
+$('#cropStage').addEventListener('pointercancel',endDrag);
+$('#exportBtn').onclick=()=>{ if(!assetsReady()){toast('素材尚未加载完成，请稍候或刷新页面');return;} downloadCanvas(render(values()),safeName(state.imageName)||'diamond');toast('图片已开始下载'); };
 $('#fontSize').addEventListener('input',drawPreview);
 addRow();
-Promise.all([new Promise(r=>base.onload=r),new Promise(r=>diamond.onload=r)]).then(()=>drawPreview());
